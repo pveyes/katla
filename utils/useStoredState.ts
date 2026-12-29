@@ -7,9 +7,18 @@ export default function createStoredState<T>(storageKey: string) {
   ): [T, Dispatch<SetStateAction<T>>] {
     const [state, setState] = useState<T>(initialState);
 
-    function setStoredState(state: T) {
-      LocalStorage.setItem(storageKey, JSON.stringify(state));
-      setState(state);
+    function setStoredState(action: SetStateAction<T>) {
+      setState((prevState) => {
+        // callers pass updater functions (e.g. resetting the game in
+        // useGame); resolve them first, JSON.stringify(fn) is undefined
+        // and would overwrite the saved state with "undefined"
+        const nextState =
+          typeof action === "function"
+            ? (action as (prevState: T) => T)(prevState)
+            : action;
+        LocalStorage.setItem(storageKey, JSON.stringify(nextState));
+        return nextState;
+      });
     }
 
     useEffect(() => {
